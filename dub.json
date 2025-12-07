@@ -1,0 +1,14 @@
+{
+    "name": "devkit",
+    "description": "Android CLI/TUI SDK - Build native Android apps in D",
+    "authors": ["DevKit Contributors"],
+    "copyright": "Copyright © 2025",
+    "license": "MIT",
+    "version": "0.1.0",
+    "targetPath": "build",
+    "targetName": "devkit",
+    "targetType": "executable",
+    "mainSourceFile": "src/devkit/main.d",
+    "sourcePaths": ["src"],
+    "dflags": ["-O2"]
+}

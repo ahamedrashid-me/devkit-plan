@@ -1,0 +1,14 @@
+
+{
+    "name": "reccli",
+    "description": "simple cli apk for audio recording",
+    "authors": ["moksa <moksa@mail.com>"],
+    "copyright": "Copyright © 2025 devkit lab",
+    "license": "MIT",
+    "version": "2.0.0",
+    "targetType": "executable",
+    "mainSourceFile": "src/main.d",
+    "dependencies": {
+        "devkit": "*"
+    }
+}

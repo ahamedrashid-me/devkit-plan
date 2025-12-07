@@ -1,0 +1,173 @@
+import std.stdio;
+import std.string;
+import std.array;
+import std.conv;
+import std.container;
+import std.algorithm;
+import std.process;
+
+// Base Terminal UI Framework for DevKit CLI Apps
+class TerminalApp {
+    protected string appName;
+    protected string version_;
+    protected DList!string commandHistory;
+    protected bool running;
+
+    this(string name, string ver = "1.0.0") {
+        this.appName = name;
+        this.version_ = ver;
+        this.running = true;
+    }
+
+    final void run() {
+        showBanner();
+        interactiveLoop();
+    }
+
+    private void showBanner() {
+        string separator = "";
+        foreach (i; 0..50) separator ~= "=";
+        
+        writeln("\n" ~ separator);
+        writefln("  %s v%s", appName, version_);
+        writeln("  DevKit CLI Application");
+        writeln(separator ~ "\n");
+        showHelp();
+        writeln();
+    }
+
+    private void interactiveLoop() {
+        while (running) {
+            write(">>> ");
+            string input = readln().strip();
+
+            if (input.empty) continue;
+
+            commandHistory.insertBack(input);
+            handleInput(input);
+        }
+    }
+
+    private void handleInput(string input) {
+        string[] parts = input.split();
+        if (parts.empty) return;
+
+        string cmd = parts[0].toLower();
+        string[] args = parts[1..$];
+
+        switch (cmd) {
+            case "help":
+            case "h":
+                showHelp();
+                break;
+
+            case "clear":
+            case "cls":
+                try {
+                    executeShell("clear");
+                } catch (Throwable e) {
+                    // Shell not available
+                }
+                break;
+
+            case "history":
+                showHistory();
+                break;
+
+            case "exit":
+            case "quit":
+            case "q":
+                writeln("\nGoodbye!");
+                running = false;
+                break;
+
+            case "info":
+                showInfo();
+                break;
+
+            default:
+                onCommand(cmd, args);
+                break;
+        }
+    }
+
+    protected void onCommand(string cmd, string[] args) {
+        writefln("Unknown command: '%s'. Type 'help' for available commands.", cmd);
+    }
+
+    private void showHelp() {
+        writeln("Available Commands:");
+        writeln("  help          - Show this help message");
+        writeln("  info          - Show app information");
+        writeln("  history       - Show command history");
+        writeln("  clear/cls     - Clear screen");
+        writeln("  exit/quit/q   - Exit application");
+        
+        string customHelp = getCustomHelp();
+        if (!customHelp.empty) {
+            writeln();
+            writeln("Custom Commands:");
+            write(customHelp);
+        }
+    }
+
+    protected string getCustomHelp() {
+        return "";
+    }
+
+    private void showHistory() {
+        if (commandHistory.empty) {
+            writeln("No command history.");
+            return;
+        }
+        writeln("Command History:");
+        int count = 1;
+        foreach (cmd; commandHistory[]) {
+            writefln("  %d. %s", count++, cmd);
+        }
+    }
+
+    private void showInfo() {
+        writefln("Application: %s", appName);
+        writefln("Version: %s", version_);
+        writeln("Built with: DevKit (D Language)");
+        writeln("Platform: Android CLI/TUI");
+    }
+}
+
+// Your app - override onCommand and getCustomHelp
+class MyApp : TerminalApp {
+    this() {
+        super("${APP_NAME}", "${APP_VERSION}");
+    }
+
+    override protected void onCommand(string cmd, string[] args) {
+        switch (cmd) {
+            case "hello":
+                writeln("Hello from DevKit CLI! 👋");
+                break;
+
+            case "echo":
+                if (args.length > 0) {
+                    writeln(args.join(" "));
+                } else {
+                    writeln("Usage: echo <message>");
+                }
+                break;
+
+            default:
+                super.onCommand(cmd, args);
+                break;
+        }
+    }
+
+    override protected string getCustomHelp() {
+        return "  hello         - Say hello\n" ~
+               "  echo <text>   - Echo text to screen\n";
+    }
+}
+
+void main() {
+    MyApp app = new MyApp();
+    app.run();
+}

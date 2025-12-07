@@ -1,0 +1,176 @@
+import std.stdio;
+import std.string;
+import std.array;
+import std.conv;
+import std.container;
+import std.math;
+
+// Base Terminal UI Framework
+class TerminalApp {
+    protected string appName;
+    protected string version_;
+    protected DList!string commandHistory;
+    protected bool running;
+
+    this(string name, string ver = "1.0.0") {
+        this.appName = name;
+        this.version_ = ver;
+        this.running = true;
+    }
+
+    final void run() {
+        showBanner();
+        interactiveLoop();
+    }
+
+    private void showBanner() {
+        writeln("\n" ~ "=".repeat(50));
+        writefln("  %s v%s", appName, version_);
+        writeln("=".repeat(50) ~ "\n");
+        showHelp();
+        writeln();
+    }
+
+    private void interactiveLoop() {
+        while (running) {
+            write(">>> ");
+            string input = readln().strip();
+            if (input.empty) continue;
+
+            commandHistory.insertBack(input);
+            handleInput(input);
+        }
+    }
+
+    private void handleInput(string input) {
+        string[] parts = input.split();
+        if (parts.empty) return;
+
+        string cmd = parts[0].toLower();
+        string[] args = parts[1..$];
+
+        switch (cmd) {
+            case "help":
+            case "h":
+                showHelp();
+                break;
+            case "history":
+                showHistory();
+                break;
+            case "exit":
+            case "quit":
+            case "q":
+                writeln("\nGoodbye!");
+                running = false;
+                break;
+            default:
+                onCommand(cmd, args);
+                break;
+        }
+    }
+
+    protected void onCommand(string cmd, string[] args) {
+        writefln("Unknown command: '%s'", cmd);
+    }
+
+    private void showHelp() {
+        writeln("Available Commands:");
+        writeln("  help/h        - Show this help");
+        writeln("  history       - Show command history");
+        writeln("  exit/quit/q   - Exit");
+        string custom = getCustomHelp();
+        if (!custom.empty) {
+            writeln();
+            write(custom);
+        }
+    }
+
+    protected string getCustomHelp() { return ""; }
+
+    private void showHistory() {
+        if (commandHistory.empty) {
+            writeln("No history.");
+            return;
+        }
+        writeln("History:");
+        int n = 1;
+        foreach (cmd; commandHistory[]) {
+            writefln("  %d. %s", n++, cmd);
+        }
+    }
+}
+
+// Calculator App
+class Calculator : TerminalApp {
+    this() {
+        super("Calculator", "1.0.0");
+    }
+
+    override protected void onCommand(string cmd, string[] args) {
+        switch (cmd) {
+            case "add":
+            case "+":
+                calc(args, (a, b) => a + b, "add");
+                break;
+            case "sub":
+            case "-":
+                calc(args, (a, b) => a - b, "subtract");
+                break;
+            case "mul":
+            case "*":
+                calc(args, (a, b) => a * b, "multiply");
+                break;
+            case "div":
+            case "/":
+                calc(args, (a, b) => b != 0 ? a / b : double.nan, "divide");
+                break;
+            case "pow":
+                calc(args, (a, b) => a ^^ b, "power");
+                break;
+            case "sqrt":
+                if (args.length > 0) {
+                    try {
+                        double x = to!double(args[0]);
+                        writefln("√%s = %s", x, sqrt(x));
+                    } catch { writeln("Invalid number"); }
+                } else {
+                    writeln("Usage: sqrt <number>");
+                }
+                break;
+            default:
+                super.onCommand(cmd, args);
+                break;
+        }
+    }
+
+    private void calc(string[] args, double delegate(double, double) op, string name) {
+        if (args.length < 2) {
+            writefln("Usage: %s <num1> <num2>", name);
+            return;
+        }
+        try {
+            double a = to!double(args[0]);
+            double b = to!double(args[1]);
+            double result = op(a, b);
+            if (std.math.isnan(result)) {
+                writeln("Error: Division by zero");
+            } else {
+                writefln("Result: %s", result);
+            }
+        } catch { writeln("Error: Invalid numbers"); }
+    }
+
+    override protected string getCustomHelp() {
+        return "  add/+         - Add two numbers\n" ~
+               "  sub/-         - Subtract two numbers\n" ~
+               "  mul/*         - Multiply two numbers\n" ~
+               "  div//         - Divide two numbers\n" ~
+               "  pow           - Power operation\n" ~
+               "  sqrt          - Square root\n";
+    }
+}
+
+void main() {
+    Calculator calc = new Calculator();
+    calc.run();
+}

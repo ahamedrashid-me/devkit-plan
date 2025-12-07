@@ -1,0 +1,170 @@
+import std.stdio;
+import std.string;
+import std.array;
+import std.conv;
+import std.algorithm;
+import std.container;
+
+// Terminal UI Framework for DevKit CLI Apps
+class TerminalApp {
+    private string appName;
+    private string version_;
+    private DList!string commandHistory;
+    private bool running;
+
+    this(string name, string ver = "1.0.0") {
+        this.appName = name;
+        this.version_ = ver;
+        this.running = true;
+    }
+
+    void run() {
+        showBanner();
+        interactiveLoop();
+    }
+
+    private void showBanner() {
+        writeln("\n" ~ "=".repeat(50));
+        writefln("  %s v%s", appName, version_);
+        writeln("  DevKit CLI Application");
+        writeln("=".repeat(50) ~ "\n");
+        showHelp();
+        writeln();
+    }
+
+    private void interactiveLoop() {
+        while (running) {
+            write(">>> ");
+            string input = readln().strip();
+
+            if (input.empty) continue;
+
+            commandHistory.insertBack(input);
+            handleInput(input);
+        }
+    }
+
+    private void handleInput(string input) {
+        string[] parts = input.split();
+        if (parts.empty) return;
+
+        string cmd = parts[0].toLower();
+        string[] args = parts[1..$];
+
+        switch (cmd) {
+            case "help":
+            case "h":
+                showHelp();
+                break;
+
+            case "clear":
+            case "cls":
+                executeShell("clear");
+                break;
+
+            case "history":
+                showHistory();
+                break;
+
+            case "exit":
+            case "quit":
+            case "q":
+                writeln("Goodbye!");
+                running = false;
+                break;
+
+            case "info":
+                showInfo();
+                break;
+
+            default:
+                handleCommand(cmd, args);
+                break;
+        }
+    }
+
+    protected void handleCommand(string cmd, string[] args) {
+        writefln("Unknown command: '%s'. Type 'help' for available commands.", cmd);
+    }
+
+    private void showHelp() {
+        writeln("Available Commands:");
+        writeln("  help          - Show this help message");
+        writeln("  info          - Show app information");
+        writeln("  history       - Show command history");
+        writeln("  clear/cls     - Clear screen");
+        writeln("  exit/quit/q   - Exit application");
+        writeln();
+        writeln("Custom Commands:");
+        writeCustomHelp();
+    }
+
+    protected void writeCustomHelp() {
+        // Override this method to add custom commands
+        writeln("  (Add your custom commands here)");
+    }
+
+    private void showHistory() {
+        writeln("Command History:");
+        int count = 1;
+        foreach (cmd; commandHistory[]) {
+            writefln("  %d. %s", count++, cmd);
+        }
+    }
+
+    private void showInfo() {
+        writefln("Application: %s", appName);
+        writefln("Version: %s", version_);
+        writeln("Built with: DevKit (D Language)");
+        writeln("Platform: Android CLI");
+    }
+}
+
+// Your app class - extend TerminalApp and override handleCommand
+class MyApp : TerminalApp {
+    this() {
+        super("${APP_NAME}", "${APP_VERSION}");
+    }
+
+    override protected void handleCommand(string cmd, string[] args) {
+        switch (cmd) {
+            case "hello":
+                writeln("Hello from DevKit CLI! 👋");
+                break;
+
+            case "calc":
+                if (args.length >= 2) {
+                    try {
+                        int a = to!int(args[0]);
+                        int b = to!int(args[1]);
+                        writefln("Result: %d + %d = %d", a, b, a + b);
+                    } catch (Exception e) {
+                        writeln("Error: Invalid numbers");
+                    }
+                } else {
+                    writeln("Usage: calc <num1> <num2>");
+                }
+                break;
+
+            case "greet":
+                string name = args.length > 0 ? args[0].join(" ") : "User";
+                writefln("Hello, %s! Welcome to %s.", name, "MyApp");
+                break;
+
+            default:
+                super.handleCommand(cmd, args);
+                break;
+        }
+    }
+
+    override protected void writeCustomHelp() {
+        writeln("  hello         - Say hello");
+        writeln("  calc [a] [b]  - Add two numbers");
+        writeln("  greet [name]  - Greet someone");
+    }
+}
+
+void main() {
+    MyApp app = new MyApp();
+    app.run();
+}
